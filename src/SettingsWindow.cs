@@ -78,6 +78,9 @@ internal sealed class SettingsWindow : Window
         panel.Children.Add(Divider());
         panel.Children.Add(Row(Tr("Click mode shortcut", "클릭 모드 단축키"), Shortcut("clickHotkey")));
         panel.Children.Add(Check(Tr("Show labels on taskbar items", "작업 표시줄 항목에도 라벨 표시"), "includeTaskbar"));
+        panel.Children.Add(Check(
+            Tr("Hide the mouse cursor in click and grid modes", "클릭 모드와 그리드 모드에서 마우스 커서 숨기기"),
+            "hideCursor"));
         panel.Children.Add(SliderRow(
             Tr("Scan delay after focus", "창 전환 후 스캔 대기"), "scanDelay", 0, 3000, 100, value => $"{value:0} ms"));
         panel.Children.Add(Footer(Tr(

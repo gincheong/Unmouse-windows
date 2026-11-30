@@ -81,6 +81,7 @@ internal static class Settings
         ["clickHotkey"] = "Ctrl+'",
         ["includeTaskbar"] = true,
         ["scanDelay"] = 1200.0,
+        ["hideCursor"] = true,
         ["adminHint"] = true,
         ["scrollEnabled"] = true,
         ["scrollHotkey"] = "Ctrl+Shift+J",
@@ -150,6 +151,7 @@ internal static class Settings
     // 창이 포커스된 뒤 스캔하기 전에 지나야 하는 시간(ms)
     public static double ScanDelay => Math.Clamp(Num("scanDelay"), 0, 10_000);
     public static double ScrollScanDelay => Math.Clamp(Num("scrollScanDelay"), 0, 10_000);
+    public static bool HideCursor => Flag("hideCursor");
     public static bool ScrollEnabled => Flag("scrollEnabled");
     public static double ScrollSpeed => Math.Max(Num("scrollSpeed"), 0.1);
     public static bool ScrollArrowKeys => Flag("scrollArrowKeys");

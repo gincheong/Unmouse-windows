@@ -50,6 +50,7 @@ internal sealed class Controller
     private long focusTime;
     private List<LabelItem> items = new();
     private string typed = "";
+    private bool cursorHidden;
     private readonly HashSet<int> swallowedKeys = new();
 
     private List<Target> scrollTargets = new();
@@ -457,6 +458,13 @@ internal sealed class Controller
         typed = "";
         overlay.Show(items);
         state = State.Picking;
+        HideCursor();
+    }
+
+    private void HideCursor()
+    {
+        if (cursorHidden || !Settings.HideCursor) return;
+        cursorHidden = Native.ShowSystemCursor(false);
     }
 
     private void BeginGrid()
@@ -547,6 +555,7 @@ internal sealed class Controller
         {
             if (generation != current || state != State.Picking) return;
             overlay.Show(cells, cell, pointers: false, cells: true);
+            HideCursor();
         });
     }
 
@@ -650,6 +659,11 @@ internal sealed class Controller
         scrollTimer?.Stop();
         scrollTimer = null;
         overlay.Hide();
+        if (cursorHidden)
+        {
+            Native.ShowSystemCursor(true);
+            cursorHidden = false;
+        }
     }
 }
 

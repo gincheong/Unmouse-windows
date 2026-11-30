@@ -217,6 +217,29 @@ internal static class Native
     [DllImport("dwmapi.dll")]
     private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);
 
+    [DllImport("magnification.dll")]
+    private static extern bool MagInitialize();
+
+    [DllImport("magnification.dll")]
+    private static extern bool MagShowSystemCursor(bool show);
+
+    private static bool magnificationReady;
+
+    // 커서 모양은 커서 아래의 다른 앱 창이 정하므로 시스템 전체에서 숨긴다.
+    // 프로세스가 끝나면 Windows가 커서를 다시 표시한다.
+    public static bool ShowSystemCursor(bool show)
+    {
+        try
+        {
+            if (!magnificationReady) magnificationReady = MagInitialize();
+            return magnificationReady && MagShowSystemCursor(show);
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return false;
+        }
+    }
+
     public static string ClassName(IntPtr hwnd)
     {
         var buffer = new char[256];
