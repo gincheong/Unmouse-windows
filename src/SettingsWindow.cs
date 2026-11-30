@@ -78,6 +78,11 @@ internal sealed class SettingsWindow : Window
         panel.Children.Add(Divider());
         panel.Children.Add(Row(Tr("Click mode shortcut", "클릭 모드 단축키"), Shortcut("clickHotkey")));
         panel.Children.Add(Check(Tr("Show labels on taskbar items", "작업 표시줄 항목에도 라벨 표시"), "includeTaskbar"));
+        panel.Children.Add(SliderRow(
+            Tr("Scan delay after focus", "창 전환 후 스캔 대기"), "scanDelay", 0, 3000, 100, value => $"{value:0} ms"));
+        panel.Children.Add(Footer(Tr(
+            "Click mode scans once this much time has passed since the window got focus. Raise it if labels are missing right after you switch windows.",
+            "클릭 모드는 창이 포커스된 뒤 이 시간이 지나야 스캔합니다. 창을 전환한 직후에 라벨이 빠지면 값을 올리세요.")));
         panel.Children.Add(Footer(Tr(
             "Press the last label character with Shift to right-click, Alt to double-click, Ctrl to Ctrl-click, or Win to move the cursor without clicking.",
             "라벨의 마지막 글자를 Shift와 함께 누르면 우클릭, Alt는 더블클릭, Ctrl은 컨트롤 클릭, Win은 클릭 없이 커서만 이동입니다.")));
@@ -157,6 +162,12 @@ internal sealed class SettingsWindow : Window
         var panel = new StackPanel();
         panel.Children.Add(Check(Tr("Enable scroll mode", "스크롤 모드 사용"), "scrollEnabled"));
         panel.Children.Add(Row(Tr("Scroll mode shortcut", "스크롤 모드 단축키"), Shortcut("scrollHotkey")));
+        panel.Children.Add(SliderRow(
+            Tr("Scan delay after focus", "창 전환 후 스캔 대기"), "scrollScanDelay", 0, 3000, 100,
+            value => $"{value:0} ms"));
+        panel.Children.Add(Footer(Tr(
+            "Scroll mode scans once this much time has passed since the window got focus. Raise it if scrolling goes to the wrong area right after you switch windows.",
+            "스크롤 모드는 창이 포커스된 뒤 이 시간이 지나야 스캔합니다. 창을 전환한 직후에 엉뚱한 영역이 스크롤되면 값을 올리세요.")));
         panel.Children.Add(SliderRow(Tr("Speed", "속도"), "scrollSpeed", 0.5, 6, 0.5, value => $"{value:0.0} px/ms"));
         panel.Children.Add(Check(Tr("Also scroll with arrow keys", "방향키로도 스크롤"), "scrollArrowKeys"));
         panel.Children.Add(Check(

@@ -27,8 +27,6 @@ internal sealed class Controller
     private const int MaxWheelDelta = 32760;
     // 부드러운 스크롤을 쓰는 앱은 휠 delta를 누적하므로 같은 방향의 끝 이동을 이 시간 안에 다시 보내지 않는다.
     private const long EdgeWheelInterval = 500;
-    // 새로 포커스된 창에서 라벨을 보여 준 뒤 다시 스캔하기 전에 기다리는 시간(ms)
-    private static readonly int[] RescanDelays = { 400, 800 };
     // 긴 변이 이 길이 이하인 칸은 더 나누지 않고 클릭한다.
     private const double GridStopCell = 28;
     // 한 단계에서 칸을 이 길이보다 잘게 나누지 않는다.
@@ -46,10 +44,10 @@ internal sealed class Controller
 
     private State state = State.Idle;
     private Purpose purpose = Purpose.Click;
-    // 다시 스캔하는 스레드 풀 작업도 읽는다.
+    // 스캔하는 스레드 풀 작업도 읽는다.
     private volatile int generation;
-    // 포커스된 뒤에 이미 스캔한 창. 포커스가 바뀌면 비운다.
-    private IntPtr scannedWindow;
+    // 지금 창이 포커스된 시각(Environment.TickCount64)
+    private long focusTime;
     private List<LabelItem> items = new();
     private string typed = "";
     private readonly HashSet<int> swallowedKeys = new();
@@ -77,7 +75,7 @@ internal sealed class Controller
         mouseProc = MouseProc;
         foregroundProc = (_, _, hwnd, _, _, _, _) =>
         {
-            scannedWindow = IntPtr.Zero;
+            focusTime = Environment.TickCount64;
             Task.Run(() => UiaScanner.WarmUp(hwnd));
         };
     }
@@ -381,15 +379,20 @@ internal sealed class Controller
         var mode = requested == Purpose.Click ? UiaScanner.Mode.Click : UiaScanner.Mode.Scroll;
         bool includeTaskbar = Settings.IncludeTaskbar;
         bool click = requested == Purpose.Click;
-        // 새로 포커스된 창은 접근성 트리를 다 만들기 전이라 첫 스캔에 요소가 일부만 나올 수 있다.
-        bool rescan = click && foreground != scannedWindow;
-        scannedWindow = foreground;
+        // 새로 포커스된 창은 접근성 트리를 다 만들기 전이라 바로 스캔하면 요소가 일부만 나온다.
+        double delay = click ? Settings.ScanDelay : Settings.ScrollScanDelay;
+        int wait = (int)Math.Clamp(delay - (Environment.TickCount64 - focusTime), 0, delay);
 
         Task.Run(() =>
         {
             void Report(List<Target> targets, bool final)
             {
                 dispatcher.InvokeAsync(() => Receive(current, targets, final));
+            }
+            if (wait > 0)
+            {
+                Thread.Sleep(wait);
+                if (generation != current) return;
             }
             var result = UiaScanner.Scan(foreground, mode, includeTaskbar);
             // 스크롤 영역은 숫자 키로 고르기 때문에 보여 준 뒤에는 바꾸지 않는다.
@@ -398,16 +401,8 @@ internal sealed class Controller
                 Report(result.Targets, true);
                 return;
             }
-            Report(result.Targets, result.Late == null && !rescan);
-            if (result.Late is { } late) Report(late.Result, !rescan);
-            if (!rescan) return;
-            for (int index = 0; index < RescanDelays.Length; index++)
-            {
-                Thread.Sleep(RescanDelays[index]);
-                if (generation != current) return;
-                var again = UiaScanner.Scan(foreground, mode, includeTaskbar).Targets;
-                Report(again, index == RescanDelays.Length - 1);
-            }
+            Report(result.Targets, result.Late == null);
+            if (result.Late is { } late) Report(late.Result, true);
         });
     }
 

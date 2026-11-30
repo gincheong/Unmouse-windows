@@ -80,9 +80,11 @@ internal static class Settings
         ["language"] = "en",
         ["clickHotkey"] = "Ctrl+'",
         ["includeTaskbar"] = true,
+        ["scanDelay"] = 1200.0,
         ["adminHint"] = true,
         ["scrollEnabled"] = true,
         ["scrollHotkey"] = "Ctrl+Shift+J",
+        ["scrollScanDelay"] = 0.0,
         ["scrollSpeed"] = 2.0,
         ["scrollArrowKeys"] = false,
         ["scrollWholeNotches"] = false,
@@ -145,6 +147,9 @@ internal static class Settings
 
     public static string Language => Str("language");
     public static bool IncludeTaskbar => Flag("includeTaskbar");
+    // 창이 포커스된 뒤 스캔하기 전에 지나야 하는 시간(ms)
+    public static double ScanDelay => Math.Clamp(Num("scanDelay"), 0, 10_000);
+    public static double ScrollScanDelay => Math.Clamp(Num("scrollScanDelay"), 0, 10_000);
     public static bool ScrollEnabled => Flag("scrollEnabled");
     public static double ScrollSpeed => Math.Max(Num("scrollSpeed"), 0.1);
     public static bool ScrollArrowKeys => Flag("scrollArrowKeys");
