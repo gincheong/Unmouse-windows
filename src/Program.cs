@@ -107,6 +107,43 @@ internal static class Program
     }
 }
 
+internal static class AppIcon
+{
+    private static System.IO.Stream? Open() => typeof(AppIcon).Assembly.GetManifestResourceStream("Unmouse.ico");
+
+    public static System.Drawing.Icon Tray()
+    {
+        try
+        {
+            using var stream = Open();
+            if (stream != null)
+            {
+                return new System.Drawing.Icon(stream, System.Windows.Forms.SystemInformation.SmallIconSize);
+            }
+        }
+        catch (Exception)
+        {
+        }
+        return System.Drawing.SystemIcons.Application;
+    }
+
+    public static System.Windows.Media.ImageSource? Window()
+    {
+        try
+        {
+            using var stream = Open();
+            if (stream == null) return null;
+            return System.Windows.Media.Imaging.BitmapFrame.Create(
+                stream, System.Windows.Media.Imaging.BitmapCreateOptions.None,
+                System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+}
+
 internal sealed class Tray : IDisposable
 {
     private readonly System.Windows.Forms.NotifyIcon icon;
@@ -140,7 +177,7 @@ internal sealed class Tray : IDisposable
 
         icon = new System.Windows.Forms.NotifyIcon
         {
-            Icon = System.Drawing.SystemIcons.Application,
+            Icon = AppIcon.Tray(),
             Text = Elevation.IsElevated ? "Unmouse (Administrator)" : "Unmouse",
             ContextMenuStrip = menu, Visible = true,
         };

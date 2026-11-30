@@ -24,6 +24,7 @@ internal sealed class SettingsWindow : Window
         Height = 640;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        if (AppIcon.Window() is { } icon) Icon = icon;
         Settings.Changed += OnSettingsChanged;
         Closed += (_, _) =>
         {
