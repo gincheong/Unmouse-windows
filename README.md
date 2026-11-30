@@ -31,10 +31,12 @@ The result is `publish/Unmouse.exe`.
 ## Diagnostics
 
 ```sh
-Unmouse.exe --scan [--scroll]
+Unmouse.exe --scan [--scroll] [--dump]
 ```
 
 Waits three seconds, then reports how many targets the focused window has and how long the scan took.
+
+With `--dump`, it also writes `scan-dump.txt` next to the exe. The file lists the element under the cursor and each of its ancestors, with the properties that decide whether the element gets a label.
 
 ## Limitations
 

@@ -192,6 +192,59 @@ internal static class UiaScanner
         }
     }
 
+    // 진단용. 커서 아래 요소에서 최상위 요소까지 올라가며 클릭 대상 조건의 통과 여부를 한 줄씩 적는다.
+    // 창 영역으로 자르는 처리와 중복 제거는 반영하지 않는다.
+    public static string Dump(Native.POINT point)
+    {
+        const int NameProperty = 30005;
+        const int LocalizedControlTypeProperty = 30004;
+        const int ClassNameProperty = 30012;
+        var lines = new List<string>();
+        try
+        {
+            var automation = Automation.Value;
+            var walker = automation.RawViewWalker;
+            var element = automation.ElementFromPoint(new tagPOINT { x = point.X, y = point.Y });
+            for (int depth = 0; element != null && depth < 64; depth++)
+            {
+                var current = element;
+                int type = current.GetCurrentPropertyValue(ControlTypeProperty) is int value ? value : 0;
+                bool enabled = current.GetCurrentPropertyValue(IsEnabledProperty) is true;
+                bool offscreen = current.GetCurrentPropertyValue(IsOffscreenProperty) is true;
+                bool[] patterns = ClickablePatterns
+                    .Select(pattern => current.GetCurrentPropertyValue(pattern) is true).ToArray();
+                var bounds = current.CurrentBoundingRectangle;
+                int width = bounds.right - bounds.left;
+                int height = bounds.bottom - bounds.top;
+                bool clickableType = ClickableTypes.Contains(type);
+
+                string verdict;
+                if (!enabled) verdict = "skipped: IsEnabled is false";
+                else if (offscreen) verdict = "skipped: IsOffscreen is true";
+                else if (width <= 0 || height <= 0) verdict = "skipped: empty bounds";
+                else if (type == TextControlType) verdict = "skipped: text";
+                else if (!clickableType && !patterns.Any(pattern => pattern)) verdict = "skipped: no clickable type or pattern";
+                else if (!clickableType && width >= 200 && height >= 200) verdict = "skipped: large container";
+                else verdict = "labeled";
+
+                string name = current.GetCurrentPropertyValue(NameProperty) as string ?? "";
+                if (name.Length > 40) name = name[..40];
+                lines.Add(
+                    $"{depth}: type={type} ({current.GetCurrentPropertyValue(LocalizedControlTypeProperty)})"
+                    + $" class=\"{current.GetCurrentPropertyValue(ClassNameProperty)}\" name=\"{name}\""
+                    + $" rect=({bounds.left},{bounds.top},{width}x{height}) enabled={enabled} offscreen={offscreen}"
+                    + $" invoke={patterns[0]} toggle={patterns[1]} selectionItem={patterns[2]}"
+                    + $" expandCollapse={patterns[3]} => {verdict}");
+                element = walker.GetParentElement(current);
+            }
+        }
+        catch (Exception error)
+        {
+            lines.Add($"error: {error.Message}");
+        }
+        return string.Join(Environment.NewLine, lines);
+    }
+
     private static List<Target> ScanRoot(IntPtr hwnd, Mode mode)
     {
         var targets = new List<Target>();

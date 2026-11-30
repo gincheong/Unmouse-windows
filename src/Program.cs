@@ -15,7 +15,7 @@ internal static class Program
     private static int Main(string[] args)
     {
         Settings.Load();
-        if (args.Contains("--scan")) return RunScan(args.Contains("--scroll"));
+        if (args.Contains("--scan")) return RunScan(args.Contains("--scroll"), args.Contains("--dump"));
 
         using var mutex = AcquireSingleInstance(args.Contains(Elevation.RestartArgument));
         if (mutex == null) return 0;
@@ -74,17 +74,35 @@ internal static class Program
         return null;
     }
 
-    // 사용법: Unmouse.exe --scan [--scroll]. 3초 뒤에 포커스된 창에서 라벨이 붙을 요소 수와 스캔 시간을 보여 준다.
-    private static int RunScan(bool scroll)
+    // 사용법: Unmouse.exe --scan [--scroll] [--dump]. 3초 뒤에 포커스된 창에서 라벨이 붙을 요소 수와 스캔 시간을 보여 준다.
+    // --dump를 붙이면 커서 아래 요소의 정보를 exe 옆의 scan-dump.txt에 적는다.
+    private static int RunScan(bool scroll, bool dump)
     {
         Thread.Sleep(3000);
         IntPtr foreground = Native.GetForegroundWindow();
+        Native.GetCursorPos(out var cursor);
         var mode = scroll ? UiaScanner.Mode.Scroll : UiaScanner.Mode.Click;
         var clock = Stopwatch.StartNew();
         var targets = UiaScanner.Scan(foreground, mode, includeTaskbar: false, timeout: 10_000).Targets;
         clock.Stop();
-        MessageBox.Show(
-            $"{Native.ClassName(foreground)}: targets {targets.Count}, {clock.ElapsedMilliseconds}ms", "Unmouse");
+        string summary = $"{Native.ClassName(foreground)}: targets {targets.Count}, {clock.ElapsedMilliseconds}ms";
+        if (dump)
+        {
+            string path = System.IO.Path.Combine(AppContext.BaseDirectory, "scan-dump.txt");
+            // UIA 호출은 UiaScanner의 다른 호출과 같이 스레드 풀에서 한다.
+            string elements = System.Threading.Tasks.Task.Run(() => UiaScanner.Dump(cursor)).Result;
+            try
+            {
+                System.IO.File.WriteAllText(
+                    path, $"{summary}\ncursor=({cursor.X},{cursor.Y})\n{elements}\n".ReplaceLineEndings());
+                summary += $"\n{path}";
+            }
+            catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
+            {
+                summary += $"\n{error.Message}";
+            }
+        }
+        MessageBox.Show(summary, "Unmouse");
         return 0;
     }
 }
